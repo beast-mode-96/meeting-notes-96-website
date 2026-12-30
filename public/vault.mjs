@@ -1,8 +1,6 @@
-// Meeting Notes 96 — prototype vault pack/unpack.
-// There is NO separate Meeting Notes passphrase: callers pass key
-// material from the one shared 96 session (see shared-96-auth.mjs).
-// Real MSR 4096 device+fingerprint key wrapping plugs in here later;
-// until then that key material is not a device-bound secret.
+// Legacy v1 interoperability codec only. Not connected to customer UI.
+// New identity-derived writes are refused. The private v2 core is required
+// for actual device-bound storage; v1 files are not certified secure.
 // A .mn96 blob contains ciphertext only: title, notes, transcript and
 // summary are inside the encrypted payload, never in the file name.
 
@@ -44,6 +42,7 @@ export function validateSealedMeetingWrite(envelope) {
 
 export async function packMeeting(meeting, keyMaterial) {
   if (!keyMaterial) throw new Error("96 approval required");
+  if (typeof keyMaterial !== "string" || keyMaterial.startsWith("shared96:")) throw new Error("Identity-derived key refused");
   // A sealed envelope attached to a write must validate for this exact
   // product or the pack refuses; it is never packed into the payload.
   if (meeting?.sealedEnvelope !== undefined &&

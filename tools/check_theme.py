@@ -34,8 +34,15 @@ for dead in ("recordBtn", "whisperBtn", "audioFile", "whisperState"):
     if dead in html or dead in app:
         problems.append(f"dead recording element {dead} present")
 
-button_ids = re.findall(r'<button[^>]+id="([^"]+)"', html)
+buttons = re.findall(r'<button[^>]+id="([^"]+)"[^>]*>', html)
+button_ids = buttons
+protected_disabled = {"driveBtn", "exportBtn", "shareBtn", "restoreBtn", "deleteBtn"}
 for bid in button_ids:
+    if bid in protected_disabled:
+        tag = re.search(r'<button[^>]+id="' + re.escape(bid) + r'"[^>]*>', html).group()
+        if not re.search(r'\sdisabled(?:\s|>)', tag) or f'"{bid}"' not in app:
+            problems.append(f"protected button #{bid} must be disabled in markup and app")
+        continue
     if f'$("{bid}")' not in handlers and f"getElementById(\"{bid}\")" not in handlers:
         problems.append(f"button #{bid} has no handler in public scripts")
 
@@ -44,4 +51,4 @@ if problems:
     for p in problems:
         print("-", p)
     sys.exit(1)
-print(f"PASS theme/button check: 1 theme, {len(button_ids)} buttons wired, phone viewport present")
+print(f"PASS theme/button check: 1 theme, {len(button_ids)} buttons wired or explicitly release-gated, phone viewport present")

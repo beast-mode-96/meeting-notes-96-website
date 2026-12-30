@@ -21,7 +21,7 @@ export async function requestFreshApproval({ action = "approve", credentialId = 
       options.publicKey.allowCredentials = [{ type: "public-key", id: credentialId, transports: ["internal"] }];
     }
     const assertion = await navigator.credentials.get(options);
-    return { ok: Boolean(assertion), method: "webauthn", action };
+    return { ok: false, method: "webauthn", action, reason: assertion ? "Server verification required" : "No assertion" };
   } catch (e) {
     return { ok: false, method: "webauthn", reason: e.name || "approval cancelled" };
   }

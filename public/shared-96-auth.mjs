@@ -27,16 +27,11 @@ export function clearSharedSession(storage) {
   return had;
 }
 
-export function keyMaterialFromSession(session) {
-  if (!session?.userId || !session?.deviceCredentialId) {
-    throw new Error("Sign in once with 96 first. There is no separate Meeting Notes login.");
-  }
-  // Key material binds the encrypted file to the one shared device
-  // credential. The shared package replaces this derivation with its
-  // device-bound key when it ships; the interface stays the same.
-  return "shared96:" + session.userId + ":" + session.deviceCredentialId;
+export function keyMaterialFromSession() {
+  // Account and credential identifiers are public identifiers, not secrets.
+  // No key is derived until the private device wrapping provider is wired.
+  throw new Error("Verified device key provider unavailable");
 }
-
 export function recordSharedAudit(storage, entry) {
   let audit = [];
   try { audit = JSON.parse(storage.getItem(SHARED_AUDIT_KEY) || "[]"); } catch {}
