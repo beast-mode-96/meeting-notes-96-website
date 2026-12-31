@@ -16,11 +16,9 @@
   </header>
   <section class="card">
     <h2>Your data stays yours</h2>
-    <p>Notes, transcripts and summaries auto-save sealed on your device first, never as plain text. Live notes use your browser speech service, which may process audio; pasted transcripts stay on your device. If you choose Google Drive saving, only an encrypted .mn96 file is uploaded to your own Drive app folder, so Google cannot read your meeting. Google can see ciphertext, file size and timing.</p>
-    <h2>Google account use</h2>
-    <p>Google sign-in is used only to save and restore your encrypted files in your Drive app folder (drive.appdata). Meeting Notes 96 does not read your other Drive files, email, or contacts.</p>
-    <h2>Sharing and deletion</h2>
-    <p>Sharing, export and deletion ask for fresh approval. You can delete the local meeting in the app and delete encrypted files from your Drive at any time.</p>
+    <p>New local saves are encrypted with a browser-held non-extractable key, not a hardware-backed MSR key. Other scripts on the same origin or a person with access to this browser may be able to open them. Browser speech services may process audio. Pasted notes are processed locally.</p>
+    <h2>Backups and protected actions</h2>
+    <p>Drive upload, share, export, import, restore and in-app deletion are unavailable until real device wrapping and approval verification are connected. Older backups and local data have been preserved; older .mn96 identity-derived backups must not be treated as securely encrypted. Browser site-data removal may erase local records and the only key; it does not revoke copies held elsewhere.</p>
     <p><a href="./">Back to Meeting Notes 96</a></p>
   </section>
 </main>

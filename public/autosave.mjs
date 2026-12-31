@@ -14,7 +14,9 @@
 // the plaintext copy.
 
 const enc = new TextEncoder();
-const dec = new TextDecoder();
+const dec = new TextDecoder("utf-8", {fatal:true});
+const MAX_BYTES=2*1024*1024;
+const validMeeting = v => v && typeof v === "object" && !Array.isArray(v) && ["title","notes","transcript"].every(k=>v[k]===undefined||typeof v[k]==="string") && ["summary","decisions","actions","details"].every(k=>v[k]===undefined||(Array.isArray(v[k])&&v[k].every(x=>typeof x==="string")));
 
 export const AUTOSAVE_FORMAT = "mn96-autosave";
 
@@ -39,22 +41,23 @@ export async function createDeviceKey() {
 }
 
 export async function sealAutosave(meeting, key) {
-  if (!key) throw new Error("sealed auto-save key unavailable");
+  if (!key || key.type!=="secret" || key.extractable!==false || key.algorithm?.name!=="AES-GCM" || key.algorithm?.length!==256 || !validMeeting(meeting)) throw new Error("sealed auto-save key or meeting unavailable");
+  const plain=enc.encode(JSON.stringify(meeting));
+  if (plain.length>MAX_BYTES) throw new Error("meeting too large");
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(meeting ?? {}))));
+    { name: "AES-GCM", iv }, key, plain));
   return JSON.stringify({
     format: AUTOSAVE_FORMAT,
     version: 1,
     iv: b64(iv),
     data: b64(cipher),
-    updatedAt: meeting?.updatedAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   });
 }
 
 export async function openAutosave(text, key) {
   const parsed = parseAutosave(text);
-  if (parsed.kind === "legacy") return parsed.meeting;
   if (parsed.kind !== "sealed") throw new Error("No sealed auto-save to open");
   if (!key) throw new Error("sealed auto-save key unavailable");
   const plain = await crypto.subtle.decrypt(
@@ -62,22 +65,25 @@ export async function openAutosave(text, key) {
     key,
     unb64(parsed.envelope.data)
   );
-  return JSON.parse(dec.decode(plain));
+  const value=JSON.parse(dec.decode(plain));
+  if(!validMeeting(value)) throw new Error("Invalid meeting");
+  return value;
 }
 
 // Classify a stored auto-save value without decrypting it.
 export function parseAutosave(text) {
   if (!text) return { kind: "empty" };
+  if (typeof text!=="string" || text.length>Math.ceil((MAX_BYTES+1024)*4/3)) return {kind:"invalid"};
   let value;
   try { value = JSON.parse(text); } catch { return { kind: "invalid" }; }
-  if (!value || typeof value !== "object") return { kind: "invalid" };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { kind: "invalid" };
   if (value.format === AUTOSAVE_FORMAT) {
-    if (value.version !== 1 || typeof value.iv !== "string" ||
-        typeof value.data !== "string") return { kind: "invalid" };
+    if (Object.keys(value).length!==5 || !["format","version","iv","data","updatedAt"].every(k=>Object.hasOwn(value,k)) || typeof value.updatedAt!=="string" || value.version !== 1 || typeof value.iv !== "string" ||
+        typeof value.data !== "string" || !/^[A-Za-z0-9+/]{16}$/.test(value.iv) || value.data.length < 24 || value.data.length%4!==0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.data)) return { kind: "invalid" };
     return { kind: "sealed", envelope: value };
   }
   // Legacy plaintext save: a bare meeting object from an older version.
-  if ("title" in value || "notes" in value || "transcript" in value) {
+  if (validMeeting(value) && ("title" in value || "notes" in value || "transcript" in value)) {
     return { kind: "legacy", meeting: value };
   }
   return { kind: "invalid" };
@@ -95,21 +101,24 @@ export function getOrCreateDeviceKey() {
     const open = indexedDB.open("meeting-notes-96", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("keys");
     open.onerror = () => reject(open.error || new Error("IndexedDB open failed"));
-    open.onsuccess = () => {
+    open.onsuccess = async () => {
       const db = open.result;
-      const read = db.transaction("keys", "readonly").objectStore("keys")
-        .get("autosave-device-key-v1");
-      read.onerror = () => { db.close(); reject(read.error); };
-      read.onsuccess = async () => {
-        if (read.result) { db.close(); resolve(read.result); return; }
-        try {
-          const key = await createDeviceKey();
-          const write = db.transaction("keys", "readwrite").objectStore("keys")
-            .put(key, "autosave-device-key-v1");
-          write.onerror = () => { db.close(); reject(write.error); };
-          write.onsuccess = () => { db.close(); resolve(key); };
-        } catch (e) { db.close(); reject(e); }
-      };
+      db.onversionchange=()=>db.close();
+      try {
+        // Candidate key generation runs outside the IDB transaction. Re-read
+        // within one serialized readwrite transaction and only add if absent.
+        const candidate = await createDeviceKey();
+        const tx = db.transaction("keys","readwrite");
+        const store = tx.objectStore("keys");
+        let chosen;
+        const read=store.get("autosave-device-key-v1");
+        read.onsuccess=()=>{
+          chosen=read.result||candidate;
+          if (!read.result) store.add(candidate,"autosave-device-key-v1");
+        };
+        tx.oncomplete=()=>{db.close();resolve(chosen);};
+        tx.onabort=()=>{db.close();reject(tx.error||new Error("Device key transaction aborted"));};
+      } catch (e) {db.close();reject(e);}
     };
   });
 }

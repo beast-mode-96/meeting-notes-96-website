@@ -9,16 +9,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#0b1220">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; worker-src 'self'; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://msr4096.com; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'self'">
-<meta name="description" content="Meeting Notes 96: live notes with consent, English and Urdu local summary, encrypted Google Drive copy. No bot joins the call.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://msr4096.com; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'self'">
+<meta name="description" content="Meeting Notes 96: live notes with consent, English and Urdu local summary, browser-local notes. No bot joins the call.">
 </head>
 <body>
 <main>
   <header class="card">
     <h1>Meeting Notes 96</h1>
-    <p>Live notes with consent. Notes auto-save sealed on this device first. Google Drive copy is 96-encrypted before upload, so Drive cannot read it.</p>
+    <p>Live notes with consent. Notes auto-save encrypted in this browser. This is not hardware-backed 96 protection; do not enter sensitive customer records yet.</p>
     <div class="row"><button id="installBtn" type="button" hidden>Install app</button></div>
-    <p id="saveState" class="muted">Auto-save: ready</p>
+    <p id="saveState" class="muted">Checking browser-local save…</p>
   </header>
 
   <section class="card">
@@ -50,17 +50,17 @@
 
   <section class="card">
     <h2>96 protection + Google Drive</h2>
-    <p id="authState" class="muted">One 96 login for every app. No separate Meeting Notes signup or passphrase.</p>
+    <p id="authState" class="muted">Shared 96 login connection pending.</p>
     <div class="row"><button id="login96Btn" type="button">Sign in with 96</button><button id="signOut96Btn" type="button" hidden>Sign out</button></div>
-    <label class="check"><input id="driveAuto" type="checkbox"> Auto-save encrypted copy for Google Drive</label>
-    <p class="muted">Drive sign-in is ready. Only encrypted .mn96 files upload to your Drive app folder, so Google cannot read your notes. Google would only see ciphertext, file size and timing.</p>
+    <label class="check"><input id="driveAuto" disabled type="checkbox"> Automatic Drive backup (unavailable)</label>
+    <p class="muted">Protected actions are temporarily unavailable until verified device key wrapping and approval consumption are connected. Existing backups have not been altered.</p>
     <div class="row">
-      <button id="driveBtn" type="button">Save encrypted copy to Drive</button>
-      <button id="exportBtn" type="button">Export encrypted .mn96</button>
-      <label class="fileBtn">Import .mn96 <input id="importFile" type="file" accept=".mn96,application/json" hidden></label>
-      <button id="shareBtn" type="button">Share encrypted .mn96</button>
-      <button id="restoreBtn" type="button">Restore latest from Drive</button>
-      <button id="deleteBtn" type="button">Delete local meeting</button>
+      <button id="driveBtn" disabled type="button">Save encrypted copy to Drive</button>
+      <button id="exportBtn" disabled type="button">Export encrypted .mn96</button>
+      <label class="fileBtn">Import .mn96 <input id="importFile" disabled type="file" accept=".mn96,application/json" hidden></label>
+      <button id="shareBtn" disabled type="button">Share encrypted .mn96</button>
+      <button id="restoreBtn" disabled type="button">Restore latest from Drive</button>
+      <button id="deleteBtn" disabled type="button">Delete local meeting</button>
     </div>
     <p id="vaultState" class="muted" role="status" aria-live="polite"></p>
   </section>
@@ -74,8 +74,7 @@
   </section>
 <footer class="card"><p class="muted">Meeting Notes 96 takes live notes only with consent. No bot joins the call. <a href="privacy.html">Privacy</a> &middot; <a href="help.html">How it works</a></p></footer>
 </main>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script type="module" src="app.js?v=20261225a"></script>
+<script type="module" src="app.js?v=20261231a"></script>
 <script type="module" src="vault-link.mjs?v=20261226a"></script>
 </body>
 </html>

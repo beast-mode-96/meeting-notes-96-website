@@ -55,8 +55,9 @@ ok("missing key fails closed instead of writing plaintext");
 // Backward compatibility: older versions stored the bare meeting JSON.
 const legacy = JSON.stringify(meeting);
 assert.equal(parseAutosave(legacy).kind, "legacy");
-assert.deepEqual(await openAutosave(legacy, key), meeting);
-ok("legacy plaintext save is recognised and loadable for migration");
+assert.deepEqual(parseAutosave(legacy).meeting, meeting);
+await assert.rejects(()=>openAutosave(legacy,key),/No sealed/);
+ok("legacy plaintext save is explicitly classified; sealed reader refuses");
 
 assert.equal(parseAutosave(null).kind, "empty");
 assert.equal(parseAutosave("").kind, "empty");
