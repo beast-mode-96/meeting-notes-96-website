@@ -23,7 +23,7 @@ export function validateAudioFile(file) {
 }
 
 export function planChunks(durationSeconds) {
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return [];
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > MAX_AUDIO_SECONDS) return [];
   const chunks = [];
   for (let start = 0; start < durationSeconds; start += CHUNK_SECONDS) {
     chunks.push({ start, end: Math.min(start + CHUNK_SECONDS, durationSeconds) });
